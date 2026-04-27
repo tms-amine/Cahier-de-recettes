@@ -1,0 +1,292 @@
+openapi: 3.0.0
+info:
+  title: API Cahier de Recettes
+  description: Une API simple pour gérer des recettes et des utilisateurs
+  version: 1.0.0
+  contact:
+    name: Support API
+    email: support@cahier-recettes.com
+
+servers:
+  - url: http://localhost:3000
+    description: Serveur de développement
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Entrez votre token JWT (obtenu via /auth/login ou /auth/register)
+
+  schemas:
+    Recette:
+      type: object
+      properties:
+        _id:
+          type: string
+          description: ID de la recette
+        titre:
+          type: string
+          description: Titre de la recette
+        ingredients:
+          type: array
+          items:
+            type: string
+          description: Liste des ingrédients
+        etapes:
+          type: array
+          items:
+            type: string
+          description: Liste des étapes
+      example:
+        titre: "Pâtes carbonara"
+        ingredients: ["200g pâtes", "100g lardons", "2 oeufs", "50g parmesan"]
+        etapes: ["Cuire les pâtes", "Faire revenir les lardons", "Mélanger avec les oeufs et le fromage"]
+
+    User:
+      type: object
+      properties:
+        _id:
+          type: string
+          description: ID de l'utilisateur
+        nom:
+          type: string
+          description: Nom de l'utilisateur
+        email:
+          type: string
+          description: Email de l'utilisateur
+        role:
+          type: string
+          enum: [admin, auteur, lecteur]
+          description: Rôle de l'utilisateur
+      example:
+        nom: "Jean Dupont"
+        email: "jean@example.com"
+        role: "lecteur"
+
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Message d'erreur
+
+paths:
+  /health:
+    get:
+      summary: Vérifier l'état du serveur
+      tags:
+        - Santé
+      responses:
+        '200':
+          description: Le serveur fonctionne correctement
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statut:
+                    type: string
+                    example: "ok"
+
+  /auth/register:
+    post:
+      summary: Inscription d'un nouvel utilisateur
+      tags:
+        - Authentification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - nom
+                - email
+                - password
+              properties:
+                nom:
+                  type: string
+                  example: "Jean Dupont"
+                email:
+                  type: string
+                  example: "jean@example.com"
+                password:
+                  type: string
+                  example: "motdepasse123"
+      responses:
+        '201':
+          description: Utilisateur créé avec succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  token:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/User'
+        '400':
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/login:
+    post:
+      summary: Connexion d'un utilisateur
+      tags:
+        - Authentification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  example: "jean@example.com"
+                password:
+                  type: string
+                  example: "motdepasse123"
+      responses:
+        '200':
+          description: Connexion réussie
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  token:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          description: Identifiants incorrects
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /recettes:
+    get:
+      summary: Récupérer toutes les recettes
+      tags:
+        - Recettes
+      responses:
+        '200':
+          description: Liste des recettes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Recette'
+
+    post:
+      summary: Créer une nouvelle recette (nécessite authentification)
+      tags:
+        - Recettes
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - titre
+                - ingredients
+                - etapes
+              properties:
+                titre:
+                  type: string
+                  example: "Pâtes carbonara"
+                ingredients:
+                  type: array
+                  items:
+                    type: string
+                  example: ["200g pâtes", "100g lardons"]
+                etapes:
+                  type: array
+                  items:
+                    type: string
+                  example: ["Cuire les pâtes", "Faire revenir les lardons"]
+      responses:
+        '201':
+          description: Recette créée avec succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recette'
+        '401':
+          description: Non authentifié
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /utilisateurs:
+    get:
+      summary: Récupérer tous les utilisateurs
+      tags:
+        - Utilisateurs
+      responses:
+        '200':
+          description: Liste des utilisateurs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+
+    post:
+      summary: Créer un nouvel utilisateur
+      tags:
+        - Utilisateurs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - nom
+                - email
+                - password
+              properties:
+                nom:
+                  type: string
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '201':
+          description: Utilisateur créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+tags:
+  - name: Santé
+    description: Endpoints pour vérifier l'état du serveur
+  - name: Authentification
+    description: Endpoints pour l'inscription et la connexion
+  - name: Recettes
+    description: Endpoints pour gérer les recettes
+  - name: Utilisateurs
+    description: Endpoints pour gérer les utilisateurs
